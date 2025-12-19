@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .login { margin-bottom: 20px; }
+        .dashboard { display: none; }
+        input, button { margin: 5px; padding: 8px; }
+        .projects { margin-top: 20px; }
+        .project { border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Portfolio CMS Admin Panel</h1>
+
+    <div class="login">
+        <h2>Login</h2>
+        <input type="email" id="email" placeholder="Email" value="admin@portfolio.com">
+        <input type="password" id="password" placeholder="Password" value="admin123">
+        <button onclick="login()">Login</button>
+    </div>
+
+    <div class="dashboard">
+        <h2>Dashboard</h2>
+        <button onclick="logout()">Logout</button>
+
+        <div class="projects">
+            <h3>Projects</h3>
+            <button onclick="loadProjects()">Load Projects</button>
+            <div id="projects-list"></div>
+        </div>
+    </div>
+
+    <script>
+        let token = localStorage.getItem('token');
+
+        if (token) {
+            showDashboard();
+        }
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            const response = await fetch('http://localhost:5000/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+
+            const data = await response.json();
+            if (response.ok) {
+                token = data.token;
+                localStorage.setItem('token', token);
+                showDashboard();
+            } else {
+                alert(data.message);
+            }
+        }
+
+        function logout() {
+            token = null;
+            localStorage.removeItem('token');
+            showLogin();
+        }
+
+        function showDashboard() {
+            document.querySelector('.login').style.display = 'none';
+            document.querySelector('.dashboard').style.display = 'block';
+        }
+
+        function showLogin() {
+            document.querySelector('.login').style.display = 'block';
+            document.querySelector('.dashboard').style.display = 'none';
+        }
+
+        async function loadProjects() {
+            const response = await fetch('http://localhost:5000/api/projects');
+            const projects = await response.json();
+
+            const list = document.getElementById('projects-list');
+            list.innerHTML = projects.map(p => `
+                <div class="project">
+                    <h4>${p.title}</h4>
+                    <p>${p.description}</p>
+                    <img src="${p.image_url}" alt="${p.title}" style="max-width: 200px;">
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
